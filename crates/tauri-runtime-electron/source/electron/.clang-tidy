@@ -1,0 +1,15 @@
+---
+Checks: 'clang-analyzer-core.*,
+         clang-analyzer-cplusplus.*,
+         clang-analyzer-deadcode.*,
+         clang-analyzer-nullability.*,
+         clang-analyzer-osx.*,
+         clang-analyzer-security.*,
+         clang-analyzer-unix.*,
+         -bugprone-forward-declaration-namespace,
+         -clang-analyzer-core.CallAndMessage,
+         -clang-analyzer-security.PointerSub'
+# Only report header diagnostics in Electron's headers
+HeaderFilterRegex: '^(\.\./)*electron/'
+InheritParentConfig: true
+...

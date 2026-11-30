@@ -1,0 +1,1 @@
+Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`});const e=require("../../_virtual/_rolldown/runtime.cjs");let t=require("node:path");t=e.__toESM(t,1);let n;function r(){return n??=require(t.default.join(__dirname,`../../appkit.node`))}exports.appkit=r;

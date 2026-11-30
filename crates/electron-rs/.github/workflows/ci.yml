@@ -1,0 +1,192 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  RUSTFLAGS: -D warnings
+  CARGO_TARGET_DIR: ${{ github.workspace }}/target
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+
+jobs:
+  check:
+    name: Checks and real bridge (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '10'
+          run_install: false
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libx11-dev libnss3 libgbm1 libasound2t64 xvfb openbox
+
+      - name: Cache cargo and Electron
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            ~/.cache/electron
+            ~/AppData/Local/electron/Cache
+          key: ${{ matrix.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ matrix.os }}-cargo-
+
+      - name: Install Node dependencies without Electron binaries
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Typecheck and build Electron scripts
+        run: |
+          pnpm run typecheck
+          pnpm run build
+          git diff --exit-code -- assets
+
+      # 逐条跑并打印结果：整串 && 串起来时，任何一条卡住都只会看到整步挂在那里，
+      # 分不清是哪一条（linux 上曾整轮卡到 job 超时）。timeout 让单条挂住也能定位，
+      # macOS 没有 GNU timeout，用 gtimeout 兜底、两者都没有就裸跑。
+      - name: Test Node regressions
+        shell: bash
+        run: |
+          set -uo pipefail
+          limiter=()
+          command -v timeout >/dev/null 2>&1 && limiter=(timeout 120)
+          command -v gtimeout >/dev/null 2>&1 && limiter=(gtimeout 120)
+          status=0
+          while IFS= read -r check; do
+            [ -z "$check" ] && continue
+            echo "::group::check: $check"
+            start=$SECONDS
+            if ${limiter[@]+"${limiter[@]}"} $check; then
+              echo "::endgroup::"
+              echo "PASS (${check}) $((SECONDS - start))s"
+            else
+              code=$?
+              echo "::endgroup::"
+              echo "FAIL ($code) (${check}) $((SECONDS - start))s"
+              status=1
+            fi
+          done <<'CHECKS'
+          node --experimental-vm-modules tests/checks/launcher.mjs
+          node tests/checks/transport.mjs
+          node tests/checks/authenticated-host.mjs
+          node tests/checks/startup.mjs
+          node tests/checks/system-theme.mjs
+          node tests/fixtures/webview-layout.mjs app-menu
+          node tests/checks/commands.mjs
+          node tests/fixtures/webview-layout.mjs native-interaction
+          node tests/fixtures/webview-layout.mjs minimized-constraints
+          node tests/fixtures/webview-layout.mjs main-dpi
+          node tests/fixtures/webview-layout.mjs display-scale
+          node tests/fixtures/webview-layout.mjs guest-webview
+          node tests/fixtures/webview-layout.mjs app-command
+          node tests/fixtures/webview-policy.mjs guest
+          node tests/fixtures/webview-policy.mjs managed-guest
+          node tests/fixtures/webview-policy.mjs lifecycle
+          node tests/fixtures/webview-policy.mjs clipboard
+          CHECKS
+          exit "$status"
+
+      - name: Install browser fixture Electron
+        run: node node_modules/electron/install.js
+
+      - name: Build the browser fixture AppKit bridge
+        if: runner.os == 'macOS'
+        run: |
+          clang++ -std=c++17 -fobjc-arc -bundle -undefined dynamic_lookup -framework AppKit -arch "$(uname -m)" -mmacosx-version-min=12.0 native/appkit.mm -o assets/appkit.node
+          codesign --force --sign - assets/appkit.node
+
+      - name: Configure the browser fixture Chromium sandbox
+        if: runner.os == 'Linux'
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+
+      - name: Test real browser guests
+        if: runner.os != 'Linux'
+        run: pnpm run test:browser
+
+      - name: Test real browser guests under a virtual display
+        if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum --server-args='-screen 0 1280x1024x24' pnpm run test:browser
+
+      - name: Test Rust regressions
+        run: cargo test --locked
+
+      - name: Check all Rust targets
+        run: cargo check --locked --all-targets
+
+      - name: Check standalone examples
+        run: cargo check --locked --manifest-path example/Cargo.toml --all-targets
+
+      # Preparation owns a private distribution and replaces its sandbox modes.
+      - name: Prepare real Electron bridge
+        run: pnpm run test:bridge:prepare
+
+      - name: Configure the bridge Chromium sandbox
+        if: runner.os == 'Linux'
+        run: |
+          sudo chown root:root target/electron-bridge/linux-x64/chrome-sandbox
+          sudo chmod 4755 target/electron-bridge/linux-x64/chrome-sandbox
+
+      - name: Test real Electron bridge
+        if: runner.os != 'Linux'
+        run: pnpm run test:bridge
+
+      - name: Test real Electron bridge under a virtual display
+        if: runner.os == 'Linux'
+        run: >
+          xvfb-run --auto-servernum --server-args='-screen 0 1280x1024x24'
+          sh -c 'openbox & sleep 1; pnpm run test:bridge'
+
+      - name: Prepare the example distribution
+        run: cargo run --locked --manifest-path example/Cargo.toml --bin acquisition
+
+      - name: Configure the example Chromium sandbox
+        if: runner.os == 'Linux'
+        run: |
+          sudo chown root:root example/target/electron/linux-x64/chrome-sandbox
+          sudo chmod 4755 example/target/electron/linux-x64/chrome-sandbox
+
+      - name: Run the standalone examples
+        if: runner.os != 'Linux'
+        run: |
+          cargo run --locked --manifest-path example/Cargo.toml --bin node-command
+          cargo run --locked --manifest-path example/Cargo.toml --bin rpc
+          cargo run --locked --manifest-path example/Cargo.toml --bin streaming
+
+      - name: Run the standalone examples under a virtual display
+        if: runner.os == 'Linux'
+        run: >
+          xvfb-run --auto-servernum --server-args='-screen 0 1280x1024x24'
+          sh -c 'openbox & sleep 1;
+          cargo run --locked --manifest-path example/Cargo.toml --bin node-command &&
+          cargo run --locked --manifest-path example/Cargo.toml --bin rpc &&
+          cargo run --locked --manifest-path example/Cargo.toml --bin streaming'
