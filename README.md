@@ -60,6 +60,61 @@ shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.2.3-rc5.dmg
 
 应得到 `62f261000c6c52dca9dc5d2c4fc1227db6ae18738c3a99e493060f5b3b771e8b`。
 
+### 重开插件预设向导
+
+首次启动时的「插件预设」向导只会自动出现一次。之后想重新挑一次推荐插件（或补装当时跳过的），有三种办法，都不需要重装 App。
+
+#### 办法一：从界面调出（最简单）
+
+打开「DSH Tauri」，在插件（或设置里的插件）面板找到 **打开预设** 按钮，点它即可重新进入向导，界面提示为「重新打开预设向导，可重新选择或安装推荐的插件」。选完点安装或跳过，回到主界面继续使用。
+
+#### 办法二：改状态文件（等价于全新安装的向导）
+
+向导是否弹出，由状态文件里的两个字段决定。先**彻底退出**应用（它常驻托盘，只关窗口不算），再改文件：
+
+```bash
+osascript -e 'quit app "DSH Tauri"' 2>/dev/null
+pkill -f "dsh-tauri" 2>/dev/null
+sleep 2
+
+S="$HOME/Library/Application Support/dsh-tauri/.store.dat"
+cp "$S" "$S.bak-$(date +%Y%m%d-%H%M%S)"     # 先备份
+
+python3 - "$S" <<'EOF'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["setting"]["preinstall_done"] = False
+d["setting"]["preset_hash"] = ""
+json.dump(d, open(p, "w"), ensure_ascii=False, separators=(",", ":"))
+print("preinstall_done =", d["setting"]["preinstall_done"])
+EOF
+
+open -a "DSH Tauri"
+```
+
+再启动就会走一遍首次启动的流程，弹出插件预设向导。这两个字段只影响向导，不动已装插件、会话记录和模型配置。
+
+#### 办法三：整目录重置（影响最大）
+
+想要和全新安装完全一致的状态（语言、窗口位置、端口、插件缓存全部重置），把整个状态目录改名即可：
+
+```bash
+osascript -e 'quit app "DSH Tauri"' 2>/dev/null; sleep 2
+mv "$HOME/Library/Application Support/dsh-tauri" \
+   "$HOME/Library/Application Support/dsh-tauri.old-$(date +%s)"
+open -a "DSH Tauri"
+```
+
+代价是代理设置、已装社区插件列表、窗口布局一起清空；想要哪个旧文件，可以从备份目录里挑回来。
+
+#### 注意
+
+- **必须先完全退出再改文件**。应用运行时会把它内存里的状态写回 `.store.dat`，边跑边改会被覆盖。
+- 改的是当前登录用户的目录。换过账户登录过应用的机器，要改对应账户下的 `~/Library/Application Support/dsh-tauri/`。
+- 向导里安装插件会真实访问 npm 源。网络不通时会停在安装步骤（日志里是 `PREINSTALL_SILENT_FAIL`），此时直接点跳过也能进主界面，之后在插件面板手动补装。
+- 重置向导不会改 `auto_update`。仍要确认它是 `false`，否则自动更新到 0.34.1+ 会因内嵌 Electron 44 要求 macOS 13 而崩溃。
+
 ### 想复刻：补丁怎么用
 
 适用对象：拿到官方桌面包或解包后的 dsh 内核，想在自己机器上重新打补丁、重新打包的人。
@@ -274,6 +329,61 @@ shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.2.3-rc5.dmg
 ```
 
 Expected: `62f261000c6c52dca9dc5d2c4fc1227db6ae18738c3a99e493060f5b3b771e8b`.
+
+### Reopening the plugin preset wizard
+
+The "plugin preset" wizard only appears automatically on the first launch. To pick the recommended plugins again later (or install ones you skipped), there are three ways — none of them requires reinstalling the app.
+
+#### Option 1: from the UI (simplest)
+
+Open DSH Tauri, go to the plugins panel (or Plugins under Settings), and click **Open Preset**. The wizard reopens with the hint "Reopen the preset wizard to reselect or install the recommended plugins." Install or skip, and you are back in the main window.
+
+#### Option 2: edit the state file (same as a fresh install's wizard)
+
+Whether the wizard appears is decided by two fields in the state file. **Quit the app completely first** (it lives in the tray, closing the window is not enough), then edit:
+
+```bash
+osascript -e 'quit app "DSH Tauri"' 2>/dev/null
+pkill -f "dsh-tauri" 2>/dev/null
+sleep 2
+
+S="$HOME/Library/Application Support/dsh-tauri/.store.dat"
+cp "$S" "$S.bak-$(date +%Y%m%d-%H%M%S)"     # back it up first
+
+python3 - "$S" <<'EOF'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["setting"]["preinstall_done"] = False
+d["setting"]["preset_hash"] = ""
+json.dump(d, open(p, "w"), ensure_ascii=False, separators=(",", ":"))
+print("preinstall_done =", d["setting"]["preinstall_done"])
+EOF
+
+open -a "DSH Tauri"
+```
+
+The next launch runs the first-start flow and shows the preset wizard. These two fields only affect the wizard; installed plugins, sessions, and model settings stay untouched.
+
+#### Option 3: reset the whole directory (biggest impact)
+
+For a state identical to a brand-new install (language, window position, port, plugin cache all reset), rename the entire state directory:
+
+```bash
+osascript -e 'quit app "DSH Tauri"' 2>/dev/null; sleep 2
+mv "$HOME/Library/Application Support/dsh-tauri" \
+   "$HOME/Library/Application Support/dsh-tauri.old-$(date +%s)"
+open -a "DSH Tauri"
+```
+
+The trade-off: proxy settings, the installed community plugin list, and window layout are cleared too. Copy back whichever files you still need from the backup directory.
+
+#### Notes
+
+- **Quit completely before editing.** A running app writes its in-memory state back to `.store.dat`; editing while it runs gets overwritten.
+- Edit the directory of the currently logged-in user. On a machine where several accounts have run the app, use that account's `~/Library/Application Support/dsh-tauri/`.
+- Installing plugins in the wizard really hits the npm registry. Without network it stalls at that step (the log says `PREINSTALL_SILENT_FAIL`); you can skip it and install later from the plugins panel.
+- Resetting the wizard does not touch `auto_update`. Keep it `false`, otherwise an auto-update to 0.34.1+ will crash because the bundled Electron 44 requires macOS 13.
 
 ### To reproduce: how to use the patches
 
