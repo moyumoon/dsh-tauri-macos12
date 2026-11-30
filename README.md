@@ -32,12 +32,14 @@
 
 适用对象：macOS 12（Monterey）Intel 芯片的老 Mac，不想碰终端和补丁，装上就用。
 
-1. 下载 `DSH-Tauri-macOS12-x64-0.2.3-r3.dmg`（约 373 MB）。安装包已作为 [v0.2.3-r3 Release](https://github.com/moyumoon/dsh-tauri-macos12/releases/tag/v0.2.3-r3) 的附件发布，直链地址：
+1. 下载 `DSH-Tauri-macOS12-x64-0.2.3-r4.dmg`（约 358 MB）。安装包已作为 [v0.2.3-r4 Release](https://github.com/moyumoon/dsh-tauri-macos12/releases/tag/v0.2.3-r4) 的附件发布，直链地址：
 
-   [DSH-Tauri-macOS12-x64-0.2.3-r3.dmg](https://github.com/moyumoon/dsh-tauri-macos12/releases/download/v0.2.3-r3/DSH-Tauri-macOS12-x64-0.2.3-r3.dmg)
+   [DSH-Tauri-macOS12-x64-0.2.3-r4.dmg](https://github.com/moyumoon/dsh-tauri-macos12/releases/download/v0.2.3-r4/DSH-Tauri-macOS12-x64-0.2.3-r4.dmg)
 
-   也可进入本仓库 Release 页面，在 `v0.2.3-r3` 下的「Assets」分组里找到同名附件下载。
-2. 双击打开 dmg，把 `DSH Tauri.app` 拖进 `Applications` 文件夹。
+   也可进入本仓库 Release 页面，在 `v0.2.3-r4` 下的「Assets」分组里找到同名附件下载。
+2. 双击打开 dmg：包内有 `DSH Tauri.app`、`Applications` 快捷方式和 `安装 DSH Tauri.command`。
+   - 推荐双击 `安装 DSH Tauri.command`：自动清除隔离标记 → 备份旧版 → 安装到 `Applications` → 校验签名 → 启动；
+   - 也可手动把 `DSH Tauri.app` 拖到同窗口的 `Applications` 快捷方式上。
 3. 首次启动若被 Gatekeeper 拦截（应用未取得 Apple 开发者签名，属正常现象）：
    - 打开「系统设置 → 隐私与安全性」，在提示处点「仍要打开」；
    - 若提示「已损坏」，打开终端执行下面这条命令移除下载隔离标记，再重新打开：
@@ -53,10 +55,10 @@
 下载后可在终端核对校验值，避免文件损坏：
 
 ```
-shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.2.3-r3.dmg
+shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.2.3-r4.dmg
 ```
 
-应得到 `7a905f6901112bcf861c63d1e22fa6fd24a870521b990a6307c77f640c60b3e5`。
+应得到 `22aa289eae802220df4f74a50340c9dd9cee63d0978a13495ab1824d84d84646`。
 
 ### 想复刻：补丁怎么用
 
@@ -245,12 +247,14 @@ This repository provides two things: a patched, ready-to-install macOS 12 Intel 
 
 For: older Intel Macs on macOS 12 (Monterey) who don't want to touch a terminal or patches — install and go.
 
-1. Download `DSH-Tauri-macOS12-x64-0.2.3-r3.dmg` (about 373 MB). The installer is published as an asset of the [v0.2.3-r3 Release](https://github.com/moyumoon/dsh-tauri-macos12/releases/tag/v0.2.3-r3). Direct link:
+1. Download `DSH-Tauri-macOS12-x64-0.2.3-r4.dmg` (about 358 MB). The installer is published as an asset of the [v0.2.3-r4 Release](https://github.com/moyumoon/dsh-tauri-macos12/releases/tag/v0.2.3-r4). Direct link:
 
-   [DSH-Tauri-macOS12-x64-0.2.3-r3.dmg](https://github.com/moyumoon/dsh-tauri-macos12/releases/download/v0.2.3-r3/DSH-Tauri-macOS12-x64-0.2.3-r3.dmg)
+   [DSH-Tauri-macOS12-x64-0.2.3-r4.dmg](https://github.com/moyumoon/dsh-tauri-macos12/releases/download/v0.2.3-r4/DSH-Tauri-macOS12-x64-0.2.3-r4.dmg)
 
-   You can also open the Releases page of this repository and find the same file under the "Assets" section of `v0.2.3-r3`.
-2. Open the dmg and drag `DSH Tauri.app` into `Applications`.
+   You can also open the Releases page of this repository and find the same file under the "Assets" section of `v0.2.3-r4`.
+2. Open the dmg: it contains `DSH Tauri.app`, an `Applications` shortcut, and `安装 DSH Tauri.command`.
+   - Recommended: double-click `安装 DSH Tauri.command` — it clears the quarantine flag, backs up the old version, installs to Applications, verifies the signature, then launches;
+   - Or drag `DSH Tauri.app` onto the `Applications` shortcut manually.
 3. If Gatekeeper blocks the first launch (the app has no Apple developer signature — this is expected):
    - Open "System Settings → Privacy & Security" and click "Open Anyway";
    - If it reports "app is damaged", run the following command in Terminal to remove the download quarantine flag, then reopen:
@@ -266,10 +270,10 @@ The installer bundles the patched `deepseek-harness-pkg-macos-x64.asar`; it does
 You can verify the checksum after downloading:
 
 ```
-shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.2.3-r3.dmg
+shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.2.3-r4.dmg
 ```
 
-Expected: `7a905f6901112bcf861c63d1e22fa6fd24a870521b990a6307c77f640c60b3e5`.
+Expected: `22aa289eae802220df4f74a50340c9dd9cee63d0978a13495ab1824d84d84646`.
 
 ### To reproduce: how to use the patches
 
