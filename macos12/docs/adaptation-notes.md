@@ -61,6 +61,29 @@
 
 3. 添加模型面板白板。现象为点开「添加模型」候选弹窗整块空白，前端日志报 `(0, s.rankByName) is not a function`，崩在 `settings.section` slot。全 app 扫描确认 0.2.3 内核按官方升级指南 shared-search-filter 把 `rankByName` 从 `@deepseek-ai/dsh-client-ui-primitives` 删除（迁到 `dsh-util-text-search` 的 `TextSearchIndex`），而壳插件 `dsh-tauri-model` 仍调用 `s.rankByName(items, query)`，函数变 undefined 即抛异常拖垮整 slot，全 app 唯一调用点就在该插件 `dist/client.cjs`。修复在插件工厂内注入本地等价 fuzzy 排序 `__dshRankByNameCompat`（按 name / label 有序子序列匹配、前缀优先、保留原候选对象、空查询返全量、非法输入兜底），把旧调用替换过去。本地实现 11 项断言全过，复刻套用产物与线上包字节一致。
 
+### 阶段六：红叉不再退出，改为收起窗口
+
+现象：点窗口左上角红叉，应用直接退出，后台 harness 一起停，Dock 图标下方的小圆点消失，正在跑的任务被切断。
+
+排查过程与关键证据：
+
+1. 先排除配置。`~/Library/Application Support/dsh-tauri/.store.dat` 里 `close_action` 为 `"tray"`，且该文件 mtime 与退出时刻完全一致（退出时存盘），说明配置侧无误。
+2. 日志确认是完整退出而非隐藏：`14:20:17 run loop finished, shutting the runtime down` → `RUN_EVENT_EXIT` → `14:20:21 STARTUP_BOOT`，harness pid 从 37853 换成 37875。冷启动约 3.5 秒，所以体感接近隐藏，容易误判。
+3. 读上游源码：`apps/desktop/src-tauri/src/lib.rs` 的 `RunEvent::Reopen` 分支、`desktop/builder.rs` 的 `CloseRequested` 处理、`desktop/activation.rs` 的 `should_switch_to_accessory` 都在，`close_action == "tray"` 时应 `api.prevent_close()` 后隐藏窗口。理论上不该退出，实际却退出，说明握手在 electron-rs 转发层断掉。
+4. 读运行时 JS 反证：`runtime/window.cjs` 的 `requestClose()` 在 `allowClose` 为假时恒返回 `true`，`runtime/factory.cjs` 里 `!transport.closed && e.requestClose() && t.preventDefault()` 因此确实拦下了 Electron 侧的关闭。窗口最终仍被销毁，说明销毁动作来自外壳（Rust）一侧。
+5. 结论：修复点在 Rust，但本机无 Xcode、无 cargo，无法重编译。改走运行时 JS 层，不碰 Rust。
+
+修复：把 `runtime/factory.cjs` 的 close 处理改成在 Electron 层就地拦下并隐藏，不再上报给外壳。
+
+```js
+// 原
+e.native.on(`close`,t=>{!this.deps.transport.closed&&e.requestClose()&&t.preventDefault()})
+// 改
+e.native.on(`close`,t=>{t.preventDefault(),e.native.isDestroyed()||e.native.hide()})
+```
+
+效果：点红叉只隐藏窗口，进程、harness、会话、Dock 小圆点全部保留；外壳完全不知道窗口被关过。唤回仍走原生链路——`app.on('activate')` → `app.reopen` → 外壳 `show_main_window`。彻底退出用 `Cmd + Q`，`before-quit` 路径未受影响。改后需由内向外 ad-hoc 重签，脚本见 `scripts/patch-close-to-hide.py`（带 `--revert`）。
+
 ## 关键文件落点
 
 | 内容 | 路径 |
@@ -156,3 +179,4 @@
 - notification 壳补丁：改前需自行备份 `client.cjs`，回滚时把 inject 数组里的 `uiSession`、`uiSession.sessionStatus` 两项删去。
 - 内嵌 plist 最低系统：备份为 `Info.plist.bak-13`，需要时恢复。
 - 二进制解包权限：用 `/tmp/asar_patch/desktop.bin.bak` 覆盖回主二进制后由内向外重签；该备份在临时目录，会话结束可能被清理。
+- 红叉隐藏补丁：执行 `python3 scripts/patch-close-to-hide.py "/Applications/DSH Tauri.app" --revert`，脚本会自动还原 `factory.cjs` 并由内向外重签；改前的原始文件也备份在 `~/Library/Application Support/DSH Tauri Installer/Backups/factory.cjs-<时间戳>`。

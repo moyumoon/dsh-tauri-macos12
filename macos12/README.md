@@ -20,11 +20,13 @@
 
 适用对象：macOS 12（Monterey）Intel 芯片的老 Mac，不想碰终端和补丁，装上就用。
 
-1. 下载 `DSH-Tauri-macOS12-x64-0.2.3-r3.dmg`（约 373 MB）。直链地址：
+1. 下载 `DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg`（约 319 MiB）。它是 [v0.2.3-rc7 Release](https://cnb.cool/cnbnasa/dsh-tauri-macos12/-/releases/tag/v0.2.3-rc7) 的附件，直链地址：
 
-   [DSH-Tauri-macOS12-x64-0.2.3-r3.dmg](https://cnb.cool/cnbnasa/dsh-tauri-macos12/-/commit-assets/download/0cc58b32b39840702919968e5f2d2c0ccd2b2d7a/DSH-Tauri-macOS12-x64-0.2.3-r3.dmg)
+   [DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg](https://cnb.cool/cnbnasa/dsh-tauri-macos12/-/releases/download/v0.2.3-rc7/DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg)
 
-   也可进入本仓库最新一次提交的附件区，在「附件 / Assets」分组里找到同名附件下载。
+   也可进入本仓库 Release 页面，在 `v0.2.3-rc7` 下的「Assets」分组里找到同名附件下载。
+
+   > 下载后核对校验值：`shasum -a 256` 应为 `da3720d348353154f0921638c69faa27d28c4a9f9253dfde146fe7e1781f474b`。
 2. 双击打开 dmg，把 `DSH Tauri.app` 拖进 `Applications` 文件夹。
 3. 首次启动若被 Gatekeeper 拦截（应用未取得 Apple 开发者签名，属正常现象）：
    - 打开「系统设置 → 隐私与安全性」，在提示处点「仍要打开」；
@@ -58,6 +60,7 @@ shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.2.3-r3.dmg
 | `patches/dsh-client-ui-renderer.mjs` | 导出 `SlotOutlet` 槽位组件，供桌面壳渲染设置侧栏与扩展面板 | 是（内核） |
 | `patches/dsh-tauri-model.mjs` | 补回被上游删除的 `rankByName` 本地兼容排序，修复「添加模型」面板白板 | 是（桌面壳） |
 | `patches/dsh-tauri-notification.mjs` | 通知插件 inject 补挂 `uiSession` 与 `uiSession.sessionStatus`，消除会话状态告警 | 是（桌面壳） |
+| `scripts/patch-close-to-hide.py` | 把窗口红叉改为「收起窗口」：进程与后台 harness 保留，正在跑的任务不中断，Dock 小圆点保留 | 是（运行时 JS 层） |
 | `patches/dsh-client-ui-plugin-manager.mjs` | 上游参照补丁，插件管理器导出修复 | 否，仅保留对照 |
 | `patches/sharp.mjs` | 上游参照补丁，图像依赖兼容 | 否，仅保留对照 |
 | `patches/vscode-ripgrep.mjs` | 上游参照补丁，ripgrep 检索兼容 | 否，仅保留对照 |
@@ -156,6 +159,24 @@ cordis 4.1 的隔离表严格按短名（typert、connection、remote 等）查�
 
 修复必须等长改二进制模板：两处 `fs.chmodSync(destination, stat.mode)` 改为 `fs.chmodSync(destination,stat.mode|448)`（目录位加可执行权限），每处加 3 字节共 6 字节；靠删掉一处行首 6 个空格抵消总长，保证二进制字节数不变。改完由内向外重签。
 
+### 10. 红叉退出而非隐藏
+
+点窗口红叉时应用直接退出，后台 harness 一起停，Dock 小圆点消失，正在跑的任务被切断。配置侧先排除：`.store.dat` 的 `close_action` 为 `"tray"`，且该文件 mtime 与退出时刻一致。日志侧确认是完整退出而非隐藏：`run loop finished, shutting the runtime down` → `RUN_EVENT_EXIT` → 约 3.5 秒后新的 `STARTUP_BOOT`，harness pid 变更。因为冷启动只要 3.5 秒，体感接近隐藏，容易误判。
+
+上游 `apps/desktop/src-tauri/src/lib.rs` 的 `RunEvent::Reopen` 分支、`desktop/builder.rs` 的 `CloseRequested` 处理、`desktop/activation.rs` 的 `should_switch_to_accessory` 都在，`close_action == "tray"` 时应 `api.prevent_close()` 后隐藏窗口，理论上不该退出，说明握手在 electron-rs 转发层断掉。运行时侧反证：`runtime/window.cjs` 的 `requestClose()` 在 `allowClose` 为假时恒返回 `true`，`runtime/factory.cjs` 的 close 处理因此确实拦下了 Electron 的关闭，窗口最终仍被销毁，销毁动作来自外壳一侧。
+
+修复点在 Rust 侧，但适配机无 Xcode 与 cargo，无法重编译，因此改在运行时 JS 层就地拦截，不再上报外壳：
+
+```js
+// runtime/factory.cjs
+// 原
+e.native.on(`close`,t=>{!this.deps.transport.closed&&e.requestClose()&&t.preventDefault()})
+// 改
+e.native.on(`close`,t=>{t.preventDefault(),e.native.isDestroyed()||e.native.hide()})
+```
+
+红叉于是只隐藏窗口，进程、harness、会话、Dock 小圆点全部保留，外壳完全不知道窗口被关过。唤回仍走原生链路：`app.on('activate')` → `app.reopen` → 外壳 `show_main_window`。彻底退出用 `Cmd + Q`，`before-quit` 路径未受影响。改后由内向外 ad-hoc 重签，脚本 `scripts/patch-close-to-hide.py` 支持 `--revert` 还原。
+
 ## 仓库结构
 
 ```
@@ -171,6 +192,7 @@ scripts/
   apply-patches.mjs                 补丁批量套用入口（支持 dry-run / --write / --shell）
   core-patches.mjs                  内核与壳补丁清单、套用、复核契约
   patch-anchors.mjs                 语义锚点改写工具（沿用上游）
+  patch-close-to-hide.py            红叉改为收起窗口（运行时 JS 层，支持 --revert）
 docs/
   adaptation-notes.md               适配过程与复现步骤详记
 ```
