@@ -26,7 +26,7 @@
 
    也可进入本仓库 Release 页面，在 `v0.2.3-rc7` 下的「Assets」分组里找到同名附件下载。
 
-   > 下载后核对校验值：`shasum -a 256` 应为 `da3720d348353154f0921638c69faa27d28c4a9f9253dfde146fe7e1781f474b`。
+   > 下载后核对校验值：`shasum -a 256` 应为 `4a58234d2bccd46c45e4659df5a625bfa6d16b5211470bf10751be93a1cdf5c6`。
 2. 双击打开 dmg，把 `DSH Tauri.app` 拖进 `Applications` 文件夹。
 3. 首次启动若被 Gatekeeper 拦截（应用未取得 Apple 开发者签名，属正常现象）：
    - 打开「系统设置 → 隐私与安全性」，在提示处点「仍要打开」；
