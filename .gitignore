@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+build_dir/
+*.asar
+*.asar.zip
+*.dmg
+*.zip
+*.bak
+*.bak-*
+*.log
