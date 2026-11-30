@@ -20,11 +20,12 @@
 
 适用对象：macOS 12（Monterey）Intel 芯片的老 Mac，不想碰终端和补丁，装上就用。
 
-1. 下载 `DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg`（约 319 MiB）。它是 [v0.2.3-rc7 Release](https://cnb.cool/cnbnasa/dsh-tauri-macos12/-/releases/tag/v0.2.3-rc7) 的附件，直链地址：
+1. 下载 `DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg`（约 319 MiB），直链地址：
 
-   [DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg](https://cnb.cool/cnbnasa/dsh-tauri-macos12/-/releases/download/v0.2.3-rc7/DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg)
+   [DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg](https://cnb.cool/cnbnasa/dsh-tauri-macos12/-/commit-assets/download/3eca94fe0341018249b11f5905536d904f8a81e4/DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg)
 
-   也可进入本仓库 Release 页面，在 `v0.2.3-rc7` 下的「Assets」分组里找到同名附件下载。
+   说明：这个镜像 319 MiB，超过 Release 附件的单文件上限（64 MB），因此以「提交附件」形式挂在
+   [`3eca94fe`](https://cnb.cool/cnbnasa/dsh-tauri-macos12/-/commit/3eca94fe0341018249b11f5905536d904f8a81e4) 这次提交上。链接可直接下载，无需登录；[v0.2.3-rc7 Release](https://cnb.cool/cnbnasa/dsh-tauri-macos12/-/releases/tag/v0.2.3-rc7) 的正文里也放了同一条直链。
 
    > 下载后核对校验值：`shasum -a 256` 应为 `4a58234d2bccd46c45e4659df5a625bfa6d16b5211470bf10751be93a1cdf5c6`。
 2. 双击打开 dmg，把 `DSH Tauri.app` 拖进 `Applications` 文件夹。
