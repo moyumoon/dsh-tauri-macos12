@@ -12,7 +12,7 @@
 
 ## 中文版
 
-手里有台 iMac 和好几台 MacBook，配置都是早年的顶配，无奈系统只能升级到 12。用之无味，弃之可惜。在豆包大神的帮助下，下定决心将 DSH 适配了 macOS 12，dsh 内核升级至 0.2.3-alpha.3。
+我讨厌打包安装文件，修不完的bug，跑不完的代码。
 
 本仓库提供两类内容：一是打好补丁、可直接安装的 macOS 12 Intel 安装镜像；二是适配所用的补丁脚本与打包步骤，供同机型、同系统版本的用户参考复刻。
 
@@ -32,11 +32,21 @@
 
 适用对象：macOS 12（Monterey）Intel 芯片的老 Mac，不想碰终端和补丁，装上就用。
 
-1. 下载 `DSH-Tauri-macOS12-x64-0.2.3-rc5.dmg`（约 320 MB）。安装包已作为 [v0.2.3-rc5 Release](https://github.com/moyumoon/dsh-tauri-macos12/releases/tag/v0.2.3-rc5) 的附件发布，直链地址：
+1. 下载 `DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg`（约 319 MiB），直链地址：
 
-   [DSH-Tauri-macOS12-x64-0.2.3-rc5.dmg](https://github.com/moyumoon/dsh-tauri-macos12/releases/download/v0.2.3-rc5/DSH-Tauri-macOS12-x64-0.2.3-rc5.dmg)
+   [DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg](https://github.com/moyumoon/dsh-tauri-macos12/releases/download/v0.2.3-rc7/DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg)
 
-   也可进入本仓库 Release 页面，在 `v0.2.3-rc5` 下的「Assets」分组里找到同名附件下载。
+   也可进 [v0.2.3-rc7 Release](https://github.com/moyumoon/dsh-tauri-macos12/releases/tag/v0.2.3-rc7) 页面，在下方 Assets 里下载。
+   CNB 镜像仓库存有同一份文件（以提交附件形式挂在 `3eca94fe` 上）。
+
+   > rc7 相对 rc6：**点窗口红叉改为「收起窗口」**——进程与后台 harness 保留，
+   > 正在跑的任务不中断，Dock 图标下方的小圆点保留；修正内层 Electron 版本
+   > 元数据（44.7.0 → 实际 43.0.0）、删掉约 8 MB 与 macOS 无关的跨平台二进制、
+   > 新增 `dsh-core-check` / `dsh-restore-core` 两个随包工具、去掉遗留的
+   > `LSRequiresCarbon` 键。详细变更见镜像内 `说明.txt`。
+   >
+   > 收回窗口的三种方式等价：红叉、`Cmd + H`、`Cmd + M`。唤回用 Dock /
+   > 启动台图标或菜单栏鲸鱼图标；要连后台服务一起停，用 `Cmd + Q`。
 2. 双击打开 dmg：包内有 `DSH Tauri.app`、`Applications` 快捷方式和 `安装 DSH Tauri.command`。
    - 推荐双击 `安装 DSH Tauri.command`：自动清除隔离标记 → 备份旧版 → 安装到 `Applications` → 校验签名 → 启动；
    - 也可手动把 `DSH Tauri.app` 拖到同窗口的 `Applications` 快捷方式上。
@@ -55,10 +65,17 @@
 下载后可在终端核对校验值，避免文件损坏：
 
 ```
-shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.2.3-rc5.dmg
+shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg
 ```
 
-应得到 `62f261000c6c52dca9dc5d2c4fc1227db6ae18738c3a99e493060f5b3b771e8b`。
+应得到 `4a58234d2bccd46c45e4659df5a625bfa6d16b5211470bf10751be93a1cdf5c6`。
+
+装完后可用随包工具随时体检补丁是否还在：
+
+```
+dsh-core-check      # 检查内核 asar 与桌面壳插件里的四处补丁
+dsh-restore-core    # 万一被内核更新覆盖，从本机 dmg 还原
+```
 
 ### 重开插件预设向导
 
@@ -114,6 +131,23 @@ open -a "DSH Tauri"
 - 改的是当前登录用户的目录。换过账户登录过应用的机器，要改对应账户下的 `~/Library/Application Support/dsh-tauri/`。
 - 向导里安装插件会真实访问 npm 源。网络不通时会停在安装步骤（日志里是 `PREINSTALL_SILENT_FAIL`），此时直接点跳过也能进主界面，之后在插件面板手动补装。
 - 重置向导不会改 `auto_update`。仍要确认它是 `false`，否则自动更新到 0.34.1+ 会因内嵌 Electron 44 要求 macOS 13 而崩溃。
+
+## 完整源码
+
+本仓库的 `macos12-source` 分支存放**可直接阅读、无需再拉子模块**的完整源码：
+
+- 基线：上游 `dsh-tauri/deepseek-harness-desktop` 的 `v0.34.0`（`27f9236`）
+- `crates/`（electron-rs、tauri-runtime-electron、tauri-plugin-notifications）
+  与 `source/deepseek-harness` 已内联进主仓库，克隆后离线可读
+- `macos12/` 下是本仓库的适配层：7 个补丁脚本、套用脚本、适配过程详记
+
+```
+# GitHub
+git clone -b macos12-source https://github.com/moyumoon/dsh-tauri-macos12
+
+# CNB (mirror)
+git clone -b macos12-source https://cnb.cool/cnbnasa/dsh-tauri-macos12
+```
 
 ### 想复刻：补丁怎么用
 
@@ -282,7 +316,7 @@ docs/
 
 ## English
 
-I have an iMac and several MacBooks, all top-spec models from years ago, but their systems can only be upgraded to macOS 12. Too good to throw away, too old to be useful. With help from Doubao, I decided to adapt DSH to macOS 12 and upgrade the dsh core to 0.2.3-alpha.3.
+I hate building installers — bugs that never end, code that never stops running.
 
 This repository provides two things: a patched, ready-to-install macOS 12 Intel installer image, and the patch scripts and packaging steps used for the adaptation, so users with the same hardware and OS version can reproduce it.
 
@@ -302,13 +336,18 @@ This repository provides two things: a patched, ready-to-install macOS 12 Intel 
 
 For: older Intel Macs on macOS 12 (Monterey) who don't want to touch a terminal or patches — install and go.
 
-1. Download `DSH-Tauri-macOS12-x64-0.2.3-rc5.dmg` (about 320 MB). The installer is published as an asset of the [v0.2.3-rc5 Release](https://github.com/moyumoon/dsh-tauri-macos12/releases/tag/v0.2.3-rc5). Direct link:
+1. Download `DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg` (about 319 MiB). Direct link:
 
-   [DSH-Tauri-macOS12-x64-0.2.3-rc5.dmg](https://github.com/moyumoon/dsh-tauri-macos12/releases/download/v0.2.3-rc5/DSH-Tauri-macOS12-x64-0.2.3-rc5.dmg)
+   [DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg](https://github.com/moyumoon/dsh-tauri-macos12/releases/download/v0.2.3-rc7/DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg)
 
-   You can also open the Releases page of this repository and find the same file under the "Assets" section of `v0.2.3-rc5`.
+   You can also open the [v0.2.3-rc7 Release](https://github.com/moyumoon/dsh-tauri-macos12/releases/tag/v0.2.3-rc7) page and grab it from the Assets section.
+   The CNB mirror repo carries the same file as a commit asset on `3eca94fe`.
+
+   > rc7 vs rc6: **clicking the red close button now hides the window instead of quitting** — the process and the background harness stay alive, running tasks are not interrupted, and the running dot under the Dock icon remains. Also corrected the embedded Electron version metadata (44.7.0 → the actual 43.0.0), removed ~8 MB of non-macOS platform binaries, added the `dsh-core-check` / `dsh-restore-core` helper tools, and dropped the legacy `LSRequiresCarbon` key. See `说明.txt` inside the image for details.
+   >
+   > The three ways to tuck the window away are equivalent: the red close button, `Cmd + H`, `Cmd + M`. Bring it back via the Dock / Launchpad icon or the whale icon in the menu bar; to stop the background service as well, use `Cmd + Q`.
 2. Open the dmg: it contains `DSH Tauri.app`, an `Applications` shortcut, and `安装 DSH Tauri.command`.
-   - Recommended: double-click `安装 DSH Tauri.command` — it clears the quarantine flag, backs up the old version, installs to Applications, verifies the signature, then launches;
+   - Recommended: double-click `安装 DSH Tauri.command` — it clears the quarantine flag, backs up the old version, installs to `Applications`, verifies the signature, then launches;
    - Or drag `DSH Tauri.app` onto the `Applications` shortcut manually.
 3. If Gatekeeper blocks the first launch (the app has no Apple developer signature — this is expected):
    - Open "System Settings → Privacy & Security" and click "Open Anyway";
@@ -325,65 +364,33 @@ The installer bundles the patched `deepseek-harness-pkg-macos-x64.asar`; it does
 You can verify the checksum after downloading:
 
 ```
-shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.2.3-rc5.dmg
+shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg
 ```
 
-Expected: `62f261000c6c52dca9dc5d2c4fc1227db6ae18738c3a99e493060f5b3b771e8b`.
+Expected: `4a58234d2bccd46c45e4659df5a625bfa6d16b5211470bf10751be93a1cdf5c6`.
 
-### Reopening the plugin preset wizard
+After installing, you can check the patches at any time with the bundled tools:
 
-The "plugin preset" wizard only appears automatically on the first launch. To pick the recommended plugins again later (or install ones you skipped), there are three ways — none of them requires reinstalling the app.
-
-#### Option 1: from the UI (simplest)
-
-Open DSH Tauri, go to the plugins panel (or Plugins under Settings), and click **Open Preset**. The wizard reopens with the hint "Reopen the preset wizard to reselect or install the recommended plugins." Install or skip, and you are back in the main window.
-
-#### Option 2: edit the state file (same as a fresh install's wizard)
-
-Whether the wizard appears is decided by two fields in the state file. **Quit the app completely first** (it lives in the tray, closing the window is not enough), then edit:
-
-```bash
-osascript -e 'quit app "DSH Tauri"' 2>/dev/null
-pkill -f "dsh-tauri" 2>/dev/null
-sleep 2
-
-S="$HOME/Library/Application Support/dsh-tauri/.store.dat"
-cp "$S" "$S.bak-$(date +%Y%m%d-%H%M%S)"     # back it up first
-
-python3 - "$S" <<'EOF'
-import json, sys
-p = sys.argv[1]
-d = json.load(open(p))
-d["setting"]["preinstall_done"] = False
-d["setting"]["preset_hash"] = ""
-json.dump(d, open(p, "w"), ensure_ascii=False, separators=(",", ":"))
-print("preinstall_done =", d["setting"]["preinstall_done"])
-EOF
-
-open -a "DSH Tauri"
+```
+dsh-core-check      # verify the four patches inside the core asar and shell plugins
+dsh-restore-core    # restore from the local dmg if a core update overwrote them
 ```
 
-The next launch runs the first-start flow and shows the preset wizard. These two fields only affect the wizard; installed plugins, sessions, and model settings stay untouched.
+### Full source code
 
-#### Option 3: reset the whole directory (biggest impact)
+The `macos12-source` branch holds the complete, self-contained source:
 
-For a state identical to a brand-new install (language, window position, port, plugin cache all reset), rename the entire state directory:
+- Base: `dsh-tauri/deepseek-harness-desktop` at `v0.34.0` (`27f9236`)
+- `crates/` (electron-rs, tauri-runtime-electron, tauri-plugin-notifications) and `source/deepseek-harness` are inlined into the main repository, so a plain clone is enough
+- `macos12/` holds this repository's adaptation layer: seven patch scripts, the applier scripts, and the adaptation notes
 
-```bash
-osascript -e 'quit app "DSH Tauri"' 2>/dev/null; sleep 2
-mv "$HOME/Library/Application Support/dsh-tauri" \
-   "$HOME/Library/Application Support/dsh-tauri.old-$(date +%s)"
-open -a "DSH Tauri"
 ```
+# GitHub
+git clone -b macos12-source https://github.com/moyumoon/dsh-tauri-macos12
 
-The trade-off: proxy settings, the installed community plugin list, and window layout are cleared too. Copy back whichever files you still need from the backup directory.
-
-#### Notes
-
-- **Quit completely before editing.** A running app writes its in-memory state back to `.store.dat`; editing while it runs gets overwritten.
-- Edit the directory of the currently logged-in user. On a machine where several accounts have run the app, use that account's `~/Library/Application Support/dsh-tauri/`.
-- Installing plugins in the wizard really hits the npm registry. Without network it stalls at that step (the log says `PREINSTALL_SILENT_FAIL`); you can skip it and install later from the plugins panel.
-- Resetting the wizard does not touch `auto_update`. Keep it `false`, otherwise an auto-update to 0.34.1+ will crash because the bundled Electron 44 requires macOS 13.
+# CNB (mirror)
+git clone -b macos12-source https://cnb.cool/cnbnasa/dsh-tauri-macos12
+```
 
 ### To reproduce: how to use the patches
 
