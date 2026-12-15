@@ -1,0 +1,14 @@
+.DS_Store
+*.log
+coverage
+dist
+node_modules
+target
+.eslintcache
+.temp/
+# Reference checkouts live under source/; only the pinned submodules are tracked.
+/source/*
+!/source/tauri
+!/source/electron
+
+skills

@@ -1,0 +1,83 @@
+[package]
+name = "tauri-runtime-electron"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Experimental Tauri runtime backend that drives an Electron main process over a local IPC socket."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+exclude = ["CHANGELOG.md", "source/", "/target"]
+publish = false
+
+[features]
+# Only applications using the library-owned window API need Tauri itself.
+tauri = ["dep:tauri"]
+devtools = ["tauri-runtime/devtools"]
+
+[build-dependencies]
+electron-rs = { git = "https://github.com/hairyf/electron-rs.git", rev = "38b77611f9cca0ae79a1ac20d983ae063a78203d" }
+json-patch = { version = "4", default-features = false }
+serde_json = "1"
+tauri-utils = { version = "2.10", features = ["config-json5", "config-toml"] }
+
+[dev-dependencies]
+json-patch = { version = "4", default-features = false }
+
+[[bin]]
+name = "tauri_new_window_smoke"
+path = "src/bin/tauri_new_window_smoke.rs"
+required-features = ["tauri"]
+
+[[bin]]
+name = "trusted_navigation_smoke"
+path = "src/bin/trusted_navigation_smoke.rs"
+required-features = ["tauri"]
+
+[[bin]]
+name = "tauri_event_smoke"
+path = "src/bin/tauri_event_smoke.rs"
+required-features = ["tauri"]
+
+[[test]]
+name = "build_config"
+path = "build_support.rs"
+
+[dependencies]
+tauri = { version = "2", default-features = false, features = ["unstable"], optional = true }
+tauri-runtime = "2.12"
+tauri-utils = { version = "2.10", features = ["resources"] }
+electron-rs = { git = "https://github.com/hairyf/electron-rs.git", rev = "38b77611f9cca0ae79a1ac20d983ae063a78203d" }
+http = "1"
+log = "0.4"
+cookie = "0.18"
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "process", "io-util"] }
+url = "2"
+raw-window-handle = "0.6"
+
+[[test]]
+name = "macos_native_loop"
+harness = false
+
+[[test]]
+name = "runtime_lifecycle"
+harness = false
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSRunningApplication", "NSEvent", "NSResponder", "NSMenu", "NSMenuItem", "NSCell"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSDate", "NSString", "NSRunLoop", "NSArray", "NSEnumerator", "NSObject"] }
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSGraphicsContext"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Security_Authorization", "Win32_System_LibraryLoader", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+
+# `tauri-runtime` 2.x exposes GTK handles in its Linux `WindowDispatch`/builder,
+# so the types must be nameable even though Electron draws the window.
+[target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))'.dependencies]
+gtk = "0.18"
+
