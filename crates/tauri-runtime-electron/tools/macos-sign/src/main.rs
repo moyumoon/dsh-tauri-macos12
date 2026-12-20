@@ -1,8 +1,13 @@
 use std::{
+    ffi::OsString,
     fs,
     io::{self, Read},
     path::{Path, PathBuf},
 };
+
+fn nonempty(value: Option<OsString>) -> Option<OsString> {
+    value.filter(|value| !value.is_empty())
+}
 
 fn signing_plan(root: &Path) -> io::Result<Vec<PathBuf>> {
     let mut plan = Vec::new();
@@ -74,8 +79,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use tauri_macos_sign::Keychain;
 
     let keychain = match (
-        env::var_os("APPLE_CERTIFICATE"),
-        env::var_os("APPLE_CERTIFICATE_PASSWORD"),
+        nonempty(env::var_os("APPLE_CERTIFICATE")),
+        nonempty(env::var_os("APPLE_CERTIFICATE_PASSWORD")),
     ) {
         (Some(certificate), Some(password)) => Keychain::with_certificate(&certificate, &password)?,
         (None, None) => match env::var("APPLE_SIGNING_IDENTITY") {
@@ -171,6 +176,16 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_signing_values_are_treated_as_unconfigured() {
+        assert_eq!(nonempty(Some(OsString::new())), None);
+        assert_eq!(nonempty(None), None);
+        assert_eq!(
+            nonempty(Some(OsString::from("configured"))),
+            Some(OsString::from("configured"))
+        );
+    }
 
     #[test]
     fn resources_are_signed_inside_out_including_extensionless_macho_and_addons() {
