@@ -34,35 +34,25 @@
 
 适用对象：macOS 12（Monterey）Intel 芯片的老 Mac，不想碰终端和补丁，装上就用。
 
-1. 下载 `DSH-Tauri-macOS12-x64-0.3.0rc2.dmg`（约 335 MiB），直链地址：
+1. 下载 `DSH-Tauri-macOS12-x64-0.3.0-rc3.dmg`（351,351,827 字节，约 335 MiB）：
 
-   [DSH-Tauri-macOS12-x64-0.3.0rc2.dmg](https://github.com/moyumoon/dsh-tauri-macos12/releases/download/v0.3.0rc2/DSH-Tauri-macOS12-x64-0.3.0rc2.dmg)
+   [DSH-Tauri-macOS12-x64-0.3.0-rc3.dmg](../../releases/download/v0.3.0-rc.3/DSH-Tauri-macOS12-x64-0.3.0-rc3.dmg)
 
-   链接来自 [v0.3.0rc2 Release](https://github.com/moyumoon/dsh-tauri-macos12/releases/tag/v0.3.0rc2)，可直接下载、无需登录。
-
-   > rc2（0.3.0 内核）相对 rc7（0.2.3 内核）：**内核升到 0.3.0-rc.2**；**第三方插件只留插件市场**，
-   > 移除 `dsh-Director` 与 `dsh-taiwind`；**插件市场改为随包自带**——`dshmarket` 从 manifest 的
-   > `plugins.preset`（首次向导里从 npm 拉取）挪到 `plugins.built-in`，启动时用 `pnpm link:` 装本地目录，
-   > 在别人的干净机器上装完不再需要联网下载插件；配套补齐 `@deepseek-ai/schemastery` 等 peer 依赖，
-   > 并清掉五个官方外壳插件 `cordis.patch.yml` 里指向 `dsh-taiwind` 的 insert 声明。
-   > **rc5**：`dshmarket` 1.88.1 → 1.88.2；**自动更新默认关闭**——安装脚本在首次启动前写好
-   > `~/Library/Application Support/dsh-tauri/.store.dat`（已有配置用 `plutil` 改 `setting.auto_update=false`，
-   > 全新机器预置一份合法 Setting），设置页「桌面端设置 → 自动更新」开箱即为关，退出时不再静默下载安装。
-   > **rc4** 把 `dsh-taiwind` 装回包里：恢复 `resources/node_modules/dsh-taiwind`（0.3.6）、
-   > `dsh-tauri-archive/-extension/-model/-notification/-remote` 五个 `cordis.patch.yml` 里的 `dsh-taiwind` insert 声明，
-   > 以及 manifest 的 `plugins["built-in"]` 条目。修好 rc2/rc3 删掉 Tailwind 后设置页缺样式、布局散架的问题。
-   > **rc3** 修首装失败：干净机器首次启动会停在「Installing 8 internal plugins…」并弹
-   > `CORE_NATIVE_BOOTSTRAP_WRITE_FAILED: File exists (os error 17)`——壳层写 `~/.local/bin/asar-native.cjs` 前
-   > 会创建 `~/.local/bin`，该路径若是悬空符号链接或同名文件就会 EEXIST。rc3 的安装脚本先修复该目录，
-   > 再预置一份与壳层内置内容逐字节一致的引导脚本，壳层比对通过即跳过写盘。已装 rc2 的机器用镜像里的
+   > **rc3 是安装修复版**：外壳与内置内核沿用上面已适配 macOS 12 的 rc2 构建，安装脚本修好首装失败——
+   > 干净机器首次启动会停在「Installing 8 internal plugins…」并报
+   > `CORE_NATIVE_BOOTSTRAP_WRITE_FAILED: File exists (os error 17)`。壳层写 `~/.local/bin/asar-native.cjs`
+   > 前会创建 `~/.local/bin`，该路径若是悬空符号链接或同名文件就会 EEXIST。镜像里的安装脚本先修复该目录，
+   > 再预置与壳层内置内容逐字节一致的引导脚本，壳层比对通过即跳过写盘。已装 rc2 的机器用镜像里的
    > 「修复启动失败.command」即可，不必重装。
-   > 详细变更见镜像内 `说明.txt` 与 [适配记录](docs/adaptation-notes.md#030-rc2-打包tauri-主程序-rc2-版)。
+   >
+   > 插件市场、内核补丁及打包取舍见 [适配记录](docs/adaptation-notes.md#030-rc2-打包tauri-主程序-rc2-版)。
    >
    > 红叉收起窗口、`Cmd + H`、`Cmd + M` 三种方式等价；唤回用 Dock / 启动台图标或菜单栏鲸鱼图标；
    > 要连后台服务一起停，用 `Cmd + Q`。
 2. 双击打开 dmg：包内有 `DSH Tauri.app`、`Applications` 快捷方式、`安装 DSH Tauri.command`、`修复启动失败.command` 和 `payload/`（引导脚本预置件）。
    - 推荐双击 `安装 DSH Tauri.command`：清除隔离标记 → 修复 `~/.local/bin` → 备份旧版 → 安装到 `Applications` → 预置引导脚本 → 校验签名 → 启动；
    - 也可手动把 `DSH Tauri.app` 拖到同窗口的 `Applications` 快捷方式上。
+   - 适配版是 ad-hoc 签名；若签名复查提示 `modified`，脚本会给出警告并继续安装流程，启动说明见下一步。
 3. 首次启动若被 Gatekeeper 拦截（应用未取得 Apple 开发者签名，属正常现象）：
    - 打开「系统设置 → 隐私与安全性」，在提示处点「仍要打开」；
    - 若提示「已损坏」，打开终端执行下面这条命令移除下载隔离标记，再重新打开：
@@ -78,10 +68,10 @@
 下载后可在终端核对校验值，避免文件损坏：
 
 ```
-shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.3.0rc2.dmg
+shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.3.0-rc3.dmg
 ```
 
-应得到 `92ac9cfb4da27ac76bed23f223436a8b7523fedee979d817669c23ae6008dcd9`。
+应得到 `a291b60323ea3eed8bc1cd45a791fae9ea33ef765c3cae6a98ba1b8a7a3c5305`。
 
 装完后可用随包工具随时体检补丁是否还在：
 
@@ -156,11 +146,11 @@ open -a "DSH Tauri"
 - `macos12/` 下是本仓库的适配层：7 个补丁脚本、套用脚本、适配过程详记
 
 ```
-# GitHub
-git clone -b macos12-source https://github.com/moyumoon/dsh-tauri-macos12
+# HTTPS
+git clone -b macos12-source https://github.com/OWNER/REPO.git
 
-# CNB (mirror)
-git clone -b macos12-source https://github.com/moyumoon/dsh-tauri-macos12
+# SSH
+git clone -b macos12-source git@github.com:OWNER/REPO.git
 ```
 
 ### 想复刻：补丁怎么用
@@ -350,30 +340,24 @@ This repository provides two things: a patched, ready-to-install macOS 12 Intel 
 
 For: older Intel Macs on macOS 12 (Monterey) who don't want to touch a terminal or patches — install and go.
 
-1. Download `DSH-Tauri-macOS12-x64-0.3.0rc2.dmg` (about 335 MiB). Direct link:
+1. Download `DSH-Tauri-macOS12-x64-0.3.0-rc3.dmg` (351,351,827 bytes, about 335 MiB):
 
-   [DSH-Tauri-macOS12-x64-0.3.0rc2.dmg](https://github.com/moyumoon/dsh-tauri-macos12/releases/download/v0.3.0rc2/DSH-Tauri-macOS12-x64-0.3.0rc2.dmg)
+   [DSH-Tauri-macOS12-x64-0.3.0-rc3.dmg](../../releases/download/v0.3.0-rc.3/DSH-Tauri-macOS12-x64-0.3.0-rc3.dmg)
 
-   The link comes from the [v0.3.0rc2 Release](https://github.com/moyumoon/dsh-tauri-macos12/releases/tag/v0.3.0rc2) and downloads directly with no login.
-
-   > rc2 (0.3.0 core) vs rc7 (0.2.3 core): **the core is now 0.3.0-rc.2**; **third-party plugins are trimmed to the plugin market only** — `dsh-Director` and `dsh-taiwind` are gone; **the market ships with the app**: `dshmarket` moved from the manifest's `plugins.preset` (fetched from npm during the first-run wizard) to `plugins.built-in`, installed at startup from the bundled directory via `pnpm link:`, so a clean machine no longer needs the network to fetch plugins. Peer dependencies such as `@deepseek-ai/schemastery` are bundled alongside, and the `dsh-taiwind` insert entries were stripped from five official shell plugins' `cordis.patch.yml`. See `说明.txt` inside the image and the [adaptation notes](docs/adaptation-notes.md#030-rc2-打包tauri-主程序-rc2-版).
-   > **rc5**: `dshmarket` 1.88.1 → 1.88.2; **auto-update is off by default** — the installer writes
-   > `~/Library/Application Support/dsh-tauri/.store.dat` before the first launch (`plutil` flips `setting.auto_update`
-   > on existing configs, a full valid Setting is seeded on clean machines), so the desktop-settings toggle starts off
-   > and no updater runs silently on quit.
-   > **rc4** puts `dsh-taiwind` back in the bundle: `resources/node_modules/dsh-taiwind` (0.3.6), the `dsh-taiwind`
-   > insert entries in five shell plugins' `cordis.patch.yml`, and its manifest `plugins["built-in"]` entry — this
-   > restores the Tailwind stylesheet that rc2/rc3 stripped, which left the settings page unstyled.
-   > **rc3** fixes the first-run startup failure: a clean machine stalls at "Installing 8 internal plugins…" then reports
-   > `CORE_NATIVE_BOOTSTRAP_WRITE_FAILED: File exists (os error 17)` — the shell creates `~/.local/bin` before writing
-   > `asar-native.cjs`, and a dangling symlink or a plain file at that path fails with EEXIST. rc3's installer repairs that
+   > **rc3 is the installation-fix release**: the shell and bundled core are the same macOS 12 adaptations as rc2.
+   > Its installer fixes the first-run failure: a clean machine stalls at "Installing 8 internal plugins…" then reports
+   > `CORE_NATIVE_BOOTSTRAP_WRITE_FAILED: File exists (os error 17)`. The shell creates `~/.local/bin` before writing
+   > `asar-native.cjs`, and a dangling symlink or a plain file at that path causes EEXIST. The installer repairs that
    > directory and pre-seeds a byte-identical copy of the bootstrap script, so the shell compares equal and skips the write.
    > Machines already on rc2 only need to run "修复启动失败.command" from the image.
+   >
+   > See the [adaptation notes](docs/adaptation-notes.md#030-rc2-打包tauri-主程序-rc2-版) for the bundled plugin market, core patches, and packaging trade-offs.
    >
    > The red close button, `Cmd + H`, and `Cmd + M` are equivalent; bring the window back via the Dock / Launchpad icon or the whale icon in the menu bar; to stop the background service too, use `Cmd + Q`.
 2. Open the dmg: it contains `DSH Tauri.app`, an `Applications` shortcut, `安装 DSH Tauri.command`, `修复启动失败.command`, and `payload/`.
    - Recommended: double-click `安装 DSH Tauri.command` — it clears the quarantine flag, backs up the old version, installs to `Applications`, verifies the signature, then launches;
    - Or drag `DSH Tauri.app` onto the `Applications` shortcut manually.
+   - The adaptation is ad-hoc signed; if the signature check reports `modified`, the installer warns and continues. Use the launch instructions below.
 3. If Gatekeeper blocks the first launch (the app has no Apple developer signature — this is expected):
    - Open "System Settings → Privacy & Security" and click "Open Anyway";
    - If it reports "app is damaged", run the following command in Terminal to remove the download quarantine flag, then reopen:
@@ -389,10 +373,10 @@ The installer bundles the patched `deepseek-harness-pkg-macos-x64.asar`; it does
 You can verify the checksum after downloading:
 
 ```
-shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.3.0rc2.dmg
+shasum -a 256 /path/to/DSH-Tauri-macOS12-x64-0.3.0-rc3.dmg
 ```
 
-Expected: `92ac9cfb4da27ac76bed23f223436a8b7523fedee979d817669c23ae6008dcd9`.
+Expected: `a291b60323ea3eed8bc1cd45a791fae9ea33ef765c3cae6a98ba1b8a7a3c5305`.
 
 After installing, you can check the patches at any time with the bundled tools:
 
@@ -410,11 +394,11 @@ dsh-restore-core    # restore from the local dmg if a core update overwrote them
 - `macos12/` holds this repository's adaptation layer: seven patch scripts, the applier scripts, and the adaptation notes
 
 ```
-# GitHub
-git clone -b macos12-source https://github.com/moyumoon/dsh-tauri-macos12
+# HTTPS
+git clone -b macos12-source https://github.com/OWNER/REPO.git
 
-# CNB (mirror)
-git clone -b macos12-source https://github.com/moyumoon/dsh-tauri-macos12
+# SSH
+git clone -b macos12-source git@github.com:OWNER/REPO.git
 ```
 
 ### To reproduce: how to use the patches

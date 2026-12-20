@@ -22,10 +22,10 @@
 
 1. 下载 `DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg`（约 319 MiB），直链地址：
 
-   [DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg](https://github.com/moyumoon/dsh-tauri-macos12/releases/tag/v0.2.3-rc7)
+   [DSH-Tauri-macOS12-x64-0.2.3-rc7.dmg](../../releases/tag/v0.2.3-rc7)
 
    说明：这个镜像 319 MiB，超过 Release 附件的单文件上限（64 MB），因此以「提交附件」形式挂在
-   `3eca94fe` 这次提交上。链接可直接下载，无需登录；[v0.2.3-rc7 Release](https://github.com/moyumoon/dsh-tauri-macos12/releases/tag/v0.2.3-rc7) 的正文里也放了同一条直链。
+   `3eca94fe` 这次提交上。链接可直接下载，无需登录；[v0.2.3-rc7 Release](../../releases/tag/v0.2.3-rc7) 的正文里也放了同一条直链。
 
    > 下载后核对校验值：`shasum -a 256` 应为 `4a58234d2bccd46c45e4659df5a625bfa6d16b5211470bf10751be93a1cdf5c6`。
 2. 双击打开 dmg，把 `DSH Tauri.app` 拖进 `Applications` 文件夹。

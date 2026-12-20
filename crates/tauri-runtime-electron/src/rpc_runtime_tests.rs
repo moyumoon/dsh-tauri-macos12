@@ -75,7 +75,7 @@ fn main() {
         Duration::from_secs(5),
       ))
       .unwrap();
-    let (tasks, receiver) = mpsc::sync_channel::<Task>(1024);
+    let (tasks, receiver) = mpsc::channel::<Task>();
     std::thread::spawn(move || {
       while let Ok(task) = receiver.recv() {
         task(&runtime);
@@ -108,7 +108,7 @@ impl RpcRequest for Request {
 fn queued_requests_preserve_fifo(workers: usize) {
   let peer = Peer::new(workers);
   let (sender, receiver) = mpsc::channel();
-  for sequence in 0..800 {
+  for sequence in 0..1400 {
     if sequence % 3 == 0 {
       peer.ipc.notify(Request { sequence }).unwrap();
     } else {
@@ -122,7 +122,7 @@ fn queued_requests_preserve_fifo(workers: usize) {
     }
   }
   let mut results = Vec::new();
-  for _ in 0..533 {
+  for _ in 0..933 {
     let (sequence, result) = receiver
       .recv_timeout(Duration::from_secs(7))
       .expect("writer queue stalled");
@@ -132,11 +132,11 @@ fn queued_requests_preserve_fifo(workers: usize) {
   results.sort_unstable();
   assert_eq!(
     results,
-    (0..800)
+    (0..1400)
       .filter(|sequence| sequence % 3 != 0)
       .collect::<Vec<_>>()
   );
-  assert_eq!(peer.ipc.call(Request { sequence: 800 }).unwrap(), 800);
+  assert_eq!(peer.ipc.call(Request { sequence: 1400 }).unwrap(), 1400);
 }
 
 fn external_runtime_workers_can_wait_for_adapter_calls(workers: usize) {

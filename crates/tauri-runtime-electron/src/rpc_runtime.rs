@@ -27,7 +27,7 @@ impl<R: RpcRequest> RpcRequest for Notification<R> {
 #[derive(Debug)]
 pub(crate) struct Ipc {
   electron: Arc<Electron>,
-  tasks: mpsc::SyncSender<Task>,
+  tasks: mpsc::Sender<Task>,
 }
 
 impl Ipc {
@@ -38,7 +38,7 @@ impl Ipc {
     timeout: Duration,
   ) -> Result<Arc<Self>, electron_rs::Error> {
     let (ready_tx, ready_rx) = mpsc::sync_channel(1);
-    let (tasks, receiver) = mpsc::sync_channel::<Task>(1024);
+    let (tasks, receiver) = mpsc::channel::<Task>();
     std::thread::Builder::new()
       .name("electron-rpc-adapter".into())
       .spawn(move || {
@@ -109,7 +109,7 @@ impl Ipc {
     let electron = Arc::clone(&self.electron);
     self
       .tasks
-      .try_send(Box::new(move |runtime| {
+      .send(Box::new(move |runtime| {
         let mut task = Box::pin(async move {
           callback(electron.call(request).await);
         });
@@ -122,8 +122,7 @@ impl Ipc {
         }
       }))
       .map_err(|error| match error {
-        mpsc::TrySendError::Disconnected(_) => electron_rs::Error::ChannelDisconnected,
-        mpsc::TrySendError::Full(_) => "Electron adapter task queue is full".into(),
+        mpsc::SendError(_) => electron_rs::Error::ChannelDisconnected,
       })
   }
 }
